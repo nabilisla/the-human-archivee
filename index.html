@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>THE HUMAN ARCHIVE — A place for everything we never said</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500&family=Noto+Sans+Arabic:wght@300;400;500&family=Noto+Sans+Bengali:wght@300;400;500&family=Noto+Sans+Devanagari:wght@300;400;500&family=Noto+Sans+JP:wght@300;400;500&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #101522;
+      --bg-secondary: #171E2D;
+      --bg-card: rgba(23, 30, 45, 0.72);
+      --text: #F2EFE8;
+      --text-muted: #A4ACBC;
+      --gold: #C6A875;
+      --gold-dim: rgba(198, 168, 117, 0.18);
+      --border: rgba(198, 168, 117, 0.16);
+      --serif: 'Cormorant Garamond', 'Noto Sans Bengali', 'Noto Sans Arabic', 'Noto Sans Devanagari', 'Noto Sans JP', Georgia, serif;
+      --sans: 'Inter', 'Noto Sans Bengali', 'Noto Sans Arabic', 'Noto Sans Devanagari', 'Noto Sans JP', -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.7;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(198, 168, 117, 0.08), transparent),
+        radial-gradient(ellipse 60% 40% at 85% 90%, rgba(198, 168, 117, 0.04), transparent);
+    }
+
+    /* Navigation */
+    nav {
+      position: sticky; top: 0; z-index: 50;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1.1rem 5%;
+      background: rgba(16, 21, 34, 0.86);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      font-family: var(--serif); font-size: 1.25rem; letter-spacing: 0.18em;
+      color: var(--text); cursor: pointer; text-transform: uppercase;
+    }
+    .nav-links { display: flex; gap: 1.2rem; align-items: center; flex-wrap: wrap; }
+    .nav-btn {
+      background: none; border: none; color: var(--text-muted);
+      font-family: var(--sans); font-size: 0.82rem; letter-spacing: 0.06em;
+      cursor: pointer; transition: color 0.25s; padding: 0.25rem 0;
+    }
+    .nav-btn:hover, .nav-btn.active { color: var(--gold); }
+    .lang-select {
+      background: var(--bg-secondary); color: var(--gold);
+      border: 1px solid var(--border); border-radius: 4px;
+      padding: 0.3rem 0.55rem; font-size: 0.78rem; cursor: pointer;
+      font-family: var(--sans);
+    }
+
+    /* Language Welcome Overlay */
+    #langOverlay {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(16, 21, 34, 0.97);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 2rem; text-align: center;
+    }
+    #langOverlay.hidden { display: none; }
+    .lang-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 0.85rem; max-width: 520px; width: 100%; margin-top: 2rem;
+    }
+    .lang-card {
+      background: var(--bg-secondary); border: 1px solid var(--border);
+      color: var(--text); padding: 1rem; border-radius: 6px;
+      cursor: pointer; transition: all 0.25s; font-size: 1rem;
+    }
+    .lang-card:hover { border-color: var(--gold); color: var(--gold); transform: translateY(-2px); }
+
+    /* Containers */
+    main { max-width: 960px; margin: 0 auto; padding: 2.5rem 5% 5rem; }
+    .section { display: none; animation: fadeIn 0.45s ease; }
+    .section.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Hero */
+    .hero { text-align: center; padding: 4.5rem 0 3.5rem; }
+    .hero h1 {
+      font-family: var(--serif); font-size: clamp(2.4rem, 6vw, 4.2rem);
+      font-weight: 400; letter-spacing: 0.14em; margin-bottom: 1.2rem;
+    }
+    .hero .statement {
+      font-family: var(--serif); font-style: italic;
+      font-size: clamp(1.3rem, 3vw, 1.85rem); color: var(--gold); margin-bottom: 0.9rem;
+    }
+    .hero .sub {
+      color: var(--text-muted); max-width: 560px; margin: 0 auto 2.5rem;
+      font-size: 0.98rem; font-weight: 300;
+    }
+    .btn-row { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+    .btn {
+      padding: 0.85rem 1.8rem; border-radius: 3px; font-size: 0.82rem;
+      letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer;
+      transition: all 0.25s; border: 1px solid var(--gold); font-family: var(--sans);
+    }
+    .btn-primary { background: var(--gold); color: var(--bg); font-weight: 500; }
+    .btn-primary:hover { background: #d4b888; }
+    .btn-outline { background: transparent; color: var(--text); border-color: var(--border); }
+    .btn-outline:hover { border-color: var(--gold); color: var(--gold); }
+
+    /* Headings */
+    .sec-title {
+      font-family: var(--serif); font-size: 2rem; font-weight: 400;
+      letter-spacing: 0.08em; margin-bottom: 0.4rem;
+    }
+    .sec-sub { color: var(--text-muted); font-size: 0.92rem; margin-bottom: 2rem; }
+
+    /* Forms */
+    .write-box {
+      background: var(--bg-card); border: 1px solid var(--border);
+      padding: 2rem; border-radius: 6px;
+    }
+    textarea {
+      width: 100%; min-height: 190px; background: rgba(16, 21, 34, 0.7);
+      border: 1px solid var(--border); color: var(--text);
+      padding: 1.1rem; font-family: var(--serif); font-size: 1.25rem;
+      line-height: 1.75; border-radius: 4px; resize: vertical; outline: none;
+    }
+    textarea:focus { border-color: var(--gold); }
+    .char-count { text-align: right; font-size: 0.78rem; color: var(--text-muted); margin-top: 0.4rem; }
+    .controls-row {
+      display: flex; gap: 1rem; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; margin-top: 1.25rem;
+    }
+    select, input[type="text"] {
+      background: rgba(16, 21, 34, 0.85); border: 1px solid var(--border);
+      color: var(--text); padding: 0.65rem 0.9rem; border-radius: 4px;
+      font-family: var(--sans); font-size: 0.88rem; outline: none;
+    }
+    select:focus, input[type="text"]:focus { border-color: var(--gold); }
+    .toggle-group { display: flex; gap: 0.5rem; }
+    .pill {
+      padding: 0.45rem 0.95rem; border-radius: 99px; font-size: 0.8rem;
+      border: 1px solid var(--border); background: transparent; color: var(--text-muted);
+      cursor: pointer; transition: all 0.2s;
+    }
+    .pill.active { background: var(--gold-dim); border-color: var(--gold); color: var(--gold); }
+
+    /* Filters & Grid */
+    .filter-bar { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1.8rem; }
+    .filter-bar input { flex: 1; min-width: 190px; }
+    .stories-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.25rem; }
+    .story-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      padding: 1.6rem; border-radius: 6px; display: flex; flex-direction: column;
+      justify-content: space-between; transition: border-color 0.25s, transform 0.25s;
+    }
+    .story-card:hover { border-color: rgba(198, 168, 117, 0.45); transform: translateY(-2px); }
+    .story-meta {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--gold); margin-bottom: 0.9rem; gap: 0.5rem;
+    }
+    .story-text {
+      font-family: var(--serif); font-size: 1.18rem; line-height: 1.65;
+      color: var(--text); margin-bottom: 1.2rem; white-space: pre-wrap;
+    }
+    .story-footer {
+      display: flex; justify-content: space-between; align-items: center;
+      border-top: 1px solid rgba(198, 168, 117, 0.1); padding-top: 0.8rem;
+      font-size: 0.76rem; color: var(--text-muted); gap: 0.5rem; flex-wrap: wrap;
+    }
+    .action-btn {
+      background: none; border: 1px solid var(--border); color: var(--text-muted);
+      padding: 0.3rem 0.65rem; border-radius: 3px; font-size: 0.74rem;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .action-btn:hover, .action-btn.felt { border-color: var(--gold); color: var(--gold); }
+
+    /* Empty & Stranger */
+    .empty-state {
+      text-align: center; padding: 4rem 1.5rem;
+      border: 1px dashed var(--border); border-radius: 6px;
+    }
+    .empty-state h3 { font-family: var(--serif); font-size: 1.6rem; font-weight: 400; margin-bottom: 0.6rem; }
+    .empty-state p { color: var(--text-muted); font-size: 0.92rem; margin-bottom: 1.5rem; }
+    .stranger-card {
+      background: var(--bg-secondary); border: 1px solid var(--border);
+      padding: 3rem 2rem; border-radius: 6px; text-align: center; margin: 1.5rem 0;
+    }
+    .stranger-card p { font-family: var(--serif); font-size: clamp(1.3rem, 3vw, 1.85rem); line-height: 1.7; margin-bottom: 1.5rem; }
+    .status-msg {
+      margin-top: 1rem; padding: 0.75rem 1rem; border-radius: 4px;
+      font-size: 0.85rem; background: var(--gold-dim); color: var(--gold);
+      display: none;
+    }
+    .status-msg.show { display: block; }
+
+    footer {
+      text-align: center; padding: 2.5rem 5%; color: var(--text-muted);
+      font-size: 0.78rem; border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 640px) {
+      nav { padding: 0.9rem 4%; gap: 0.6rem; flex-direction: column; }
+      .nav-links { justify-content: center; }
+      .write-box { padding: 1.25rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- First-Visit Language Selector -->
+  <div id="langOverlay">
+    <div class="brand" style="font-size:1.5rem;margin-bottom:0.5rem;">THE HUMAN ARCHIVE</div>
+    <p style="color:var(--text-muted);font-size:0.9rem;">Choose your language to enter</p>
+    <div class="lang-grid">
+      <button class="lang-card" onclick="selectInitialLang('bn')">বাংলা</button>
+      <button class="lang-card" onclick="selectInitialLang('en')">English</button>
+      <button class="lang-card" onclick="selectInitialLang('hi')">हिन्दी</button>
+      <button class="lang-card" onclick="selectInitialLang('ar')">العربية</button>
+      <button class="lang-card" onclick="selectInitialLang('es')">Español</button>
+      <button class="lang-card" onclick="selectInitialLang('ja')">日本語</button>
+    </div>
+  </div>
+
+  <!-- Navbar -->
+  <nav>
+    <div class="brand" onclick="showSection('home')">THE HUMAN ARCHIVE</div>
+    <div class="nav-links">
+      <button class="nav-btn active" data-sec="home" onclick="showSection('home')" id="nav-home">Home</button>
+      <button class="nav-btn" data-sec="archive" onclick="showSection('archive')" id="nav-archive">Archive</button>
+      <button class="nav-btn" data-sec="write" onclick="showSection('write')" id="nav-write">Leave Words</button>
+      <button class="nav-btn" data-sec="stranger" onclick="showSection('stranger')" id="nav-stranger">Stranger's Words</button>
+      <button class="nav-btn" data-sec="private" onclick="showSection('private')" id="nav-private">Private Letters</button>
+      <select class="lang-select" id="langSelect" onchange="changeLanguage(this.value)">
+        <option value="bn">বাংলা</option>
+        <option value="en">English</option>
+        <option value="hi">हिन्दी</option>
+        <option value="ar">العربية</option>
+        <option value="es">Español</option>
+        <option value="ja">日本語</option>
+      </select>
+    </div>
+  </nav>
+
+  <main>
+    <!-- HOME -->
+    <section id="home" class="section active">
+      <div class="hero">
+        <h1>THE HUMAN ARCHIVE</h1>
+        <p class="statement" id="hero-statement">Some feelings have no address.</p>
+        <p class="sub" id="hero-sub">A quiet place for the words you never found the courage to say.</p>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="showSection('archive')" id="btn-explore">Explore the Archive</button>
+          <button class="btn btn-outline" onclick="showSection('write')" id="btn-leave">Leave Your Words</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- WRITE -->
+    <section id="write" class="section">
+      <h2 class="sec-title" id="write-title">Leave Your Words</h2>
+      <p class="sec-sub" id="write-sub">No account. No judgment. Just honesty.</p>
+      <div class="write-box">
+        <textarea id="storyInput" maxlength="1200" placeholder="Write what you never said..."></textarea>
+        <div class="char-count"><span id="charCount">0</span> / 1200</div>
+        <div class="controls-row">
+          <select id="categorySelect">
+            <option value="Love">Love</option>
+            <option value="Regret">Regret</option>
+            <option value="Loneliness">Loneliness</option>
+            <option value="Fear">Fear</option>
+            <option value="Dreams">Dreams</option>
+            <option value="Family">Family</option>
+            <option value="Goodbye">Goodbye</option>
+            <option value="Hope">Hope</option>
+            <option value="Unspoken">Unspoken</option>
+          </select>
+          <div class="toggle-group">
+            <button type="button" class="pill active" id="vis-public" onclick="setVisibility('public')">Public Archive</button>
+            <button type="button" class="pill" id="vis-private" onclick="setVisibility('private')">Private (This Device Only)</button>
+          </div>
+          <button class="btn btn-primary" onclick="submitStory()" id="btn-submit">Submit</button>
+        </div>
+        <div id="submitStatus" class="status-msg"></div>
+      </div>
+    </section>
+
+    <!-- ARCHIVE -->
+    <section id="archive" class="section">
+      <h2 class="sec-title" id="archive-title">The Archive</h2>
+      <p class="sec-sub" id="archive-sub">Real words from real humans. No invented memories.</p>
+      <div class="filter-bar">
+        <input type="text" id="searchInput" placeholder="Search stories..." oninput="renderArchive()" />
+        <select id="filterCategory" onchange="renderArchive()">
+          <option value="All">All Emotions</option>
+          <option value="Love">Love</option>
+          <option value="Regret">Regret</option>
+          <option value="Loneliness">Loneliness</option>
+          <option value="Fear">Fear</option>
+          <option value="Dreams">Dreams</option>
+          <option value="Family">Family</option>
+          <option value="Goodbye">Goodbye</option>
+          <option value="Hope">Hope</option>
+          <option value="Unspoken">Unspoken</option>
+        </select>
+      </div>
+      <div id="archiveContainer"></div>
+    </section>
+
+    <!-- STRANGER'S WORDS -->
+    <section id="stranger" class="section">
+      <h2 class="sec-title" id="stranger-title">A Stranger's Words</h2>
+      <p class="sec-sub" id="stranger-sub">Someone, somewhere, feels this too.</p>
+      <div style="text-align:center;">
+        <button class="btn btn-primary" onclick="showRandomStory()" id="btn-random">Show me a stranger's words</button>
+      </div>
+      <div id="strangerContainer"></div>
+    </section>
+
+    <!-- PRIVATE LETTERS -->
+    <section id="private" class="section">
+      <h2 class="sec-title" id="private-title">Private Letters</h2>
+      <p class="sec-sub" id="private-sub">Saved securely only on this device. Never uploaded publicly.</p>
+      <div id="privateContainer"></div>
+    </section>
+  </main>
+
+  <footer>
+    THE HUMAN ARCHIVE — Less interface. More emotion. &nbsp;|&nbsp; Connected live via Supabase
+  </footer>
+
+  <script>
+    // =========================================================================
+    // SUPABASE LIVE CONNECTION (Connected to Nabil's the-human-archive project)
+    // =========================================================================
+    const SUPABASE_URL = 'https://ckaojqggmxscgkwfhgrp.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_k09gvvfUVltRnczRPJUAeA_z6SbGEWc';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const LANG_NAMES = {
+      bn: 'বাংলা', en: 'English', hi: 'हिन्दी', ar: 'العربية', es: 'Español', ja: '日本語'
+    };
+
+    const I18N = {
+      en: {
+        navHome: 'Home', navArchive: 'Archive', navWrite: 'Leave Words', navStranger: "Stranger's Words", navPrivate: 'Private Letters',
+        statement: 'Some feelings have no address.',
+        sub: 'A quiet place for the words you never found the courage to say.',
+        explore: 'Explore the Archive', leave: 'Leave Your Words',
+        writeTitle: 'Leave Your Words', writeSub: 'No account. No judgment. Just honesty.',
+        placeholder: 'Write what you never said...', submit: 'Submit',
+        archiveTitle: 'The Archive', archiveSub: 'Real words from real humans. No invented memories.',
+        emptyTitle: 'Every story begins with someone.', emptySub: 'There are no stories here yet. Yours could be the first.',
+        strangerTitle: "A Stranger's Words", strangerSub: 'Someone, somewhere, feels this too.',
+        btnRandom: "Show me a stranger's words",
+        privateTitle: 'Private Letters', privateSub: 'Saved securely only on this device. Never uploaded publicly.',
+        felt: 'I felt this too', report: 'Report', reported: 'Reported',
+        savedPublic: 'Your words have been quietly added to The Human Archive.',
+        savedPrivate: 'Saved privately on this device. Only you can see it.'
+      },
+      bn: {
+        navHome: 'হোম', navArchive: 'আর্কাইভ', navWrite: 'মনের কথা লিখুন', navStranger: 'অপরিচিতের কথা', navPrivate: 'ব্যক্তিগত চিঠি',
+        statement: 'কিছু অনুভূতির কোনো ঠিকানা থাকে না।',
+        sub: 'যে কথাগুলো কখনো বলার সাহস পাওনি, তার জন্য একটি শান্ত আশ্রয়।',
+        explore: 'আর্কাইভ দেখুন', leave: 'আপনার কথা লিখুন',
+        writeTitle: 'আপনার কথা লিখুন', writeSub: 'কোনো অ্যাকাউন্ট নেই। কোনো বিচার নেই। শুধুই সত্যি অনুভূতি।',
+        placeholder: 'যা কখনো বলা হয়নি, তা এখানে লিখুন...', submit: 'জমা দিন',
+        archiveTitle: 'দ্য হিউম্যান আর্কাইভ', archiveSub: 'আসল মানুষের আসল কথা। কোনো বানানো স্মৃতি নেই।',
+        emptyTitle: 'প্রতিটি গল্প একজনকে দিয়ে শুরু হয়।', emptySub: 'এখানে এখনো কোনো গল্প নেই। আপনারটাই হতে পারে প্রথম।',
+        strangerTitle: 'একজন অপরিচিতের কথা', strangerSub: 'পৃথিবীর কোথাও না কোথাও আরেকজনও ঠিক এমন অনুভব করে।',
+        btnRandom: 'একজন অপরিচিতের কথা দেখাও',
+        privateTitle: 'ব্যক্তিগত চিঠি', privateSub: 'শুধুমাত্র আপনার এই ডিভাইসেই নিরাপদে সংরক্ষিত। কখনো পাবলিক হবে না।',
+        felt: 'আমিও এটা অনুভব করেছি', report: 'রিপোর্ট', reported: 'রিপোর্ট হয়েছে',
+        savedPublic: 'আপনার কথাগুলো নিঃশব্দে আর্কাইভে যুক্ত হয়েছে।',
+        savedPrivate: 'শুধুমাত্র আপনার ডিভাইসে ব্যক্তিগতভাবে সেভ হয়েছে।'
+      },
+      hi: {
+        navHome: 'होम', navArchive: 'आर्काइव', navWrite: 'अपने शब्द लिखें', navStranger: 'अजनबी के शब्द', navPrivate: 'निजी पत्र',
+        statement: 'कुछ भावनाओं का कोई पता नहीं होता।',
+        sub: 'उन शब्दों के लिए एक शांत जगह जिन्हें कहने की हिम्मत कभी नहीं मिली।',
+        explore: 'आर्काइव देखें', leave: 'अपने शब्द छोड़ें',
+        writeTitle: 'अपने शब्द छोड़ें', writeSub: 'कोई अकाउंट नहीं। कोई जजमेंट नहीं। बस सच्चाई।',
+        placeholder: 'वो लिखें जो कभी कहा नहीं...', submit: 'जमा करें',
+        archiveTitle: 'आर्काइव', archiveSub: 'असली लोगों के असली शब्द।',
+        emptyTitle: 'हर कहानी किसी एक से शुरू होती है।', emptySub: 'यहाँ अभी कोई कहानी नहीं है। आपकी कहानी पहली हो सकती है।',
+        strangerTitle: 'एक अजनबी के शब्द', strangerSub: 'कहीं न कहीं कोई और भी ऐसा ही महसूस करता है।',
+        btnRandom: 'किसी अजनबी के शब्द दिखाएं',
+        privateTitle: 'निजी पत्र', privateSub: 'केवल इस डिवाइस पर सुरक्षित। कभी सार्वजनिक नहीं होंगे।',
+        felt: 'मैंने भी ऐसा महसूस किया', report: 'रिपोर्ट', reported: 'रिपोर्ट किया गया',
+        savedPublic: 'आपके शब्द आर्काइव में जुड़ गए हैं।',
+        savedPrivate: 'यह पत्र केवल आपके डिवाइस पर सुरक्षित है।'
+      },
+      ar: {
+        navHome: 'الرئيسية', navArchive: 'الأرشيف', navWrite: 'اترك كلماتك', navStranger: 'كلمات غريب', navPrivate: 'رسائل خاصة',
+        statement: 'بعض المشاعر لا عنوان لها.',
+        sub: 'مكان هادئ للكلمات التي لم تجد الشجاعة لقولها.',
+        explore: 'استكشف الأرشيف', leave: 'اترك كلماتك',
+        writeTitle: 'اترك كلماتك', writeSub: 'لا حساب. لا أحكام. فقط الصدق.',
+        placeholder: 'اكتب ما لم تقله أبداً...', submit: 'إرسال',
+        archiveTitle: 'الأرشيف', archiveSub: 'كلمات حقيقية من بشر حقيقيين.',
+        emptyTitle: 'كل قصة تبدأ بشخص ما.', emptySub: 'لا توجد قصص هنا بعد. قد تكون قصتك الأولى.',
+        strangerTitle: 'كلمات غريب', strangerSub: 'شخص ما، في مكان ما، يشعر بهذا أيضاً.',
+        btnRandom: 'أرني كلمات غريب',
+        privateTitle: 'رسائل خاصة', privateSub: 'محفوظة بأمان على هذا الجهاز فقط.',
+        felt: 'شعرت بهذا أيضاً', report: 'إبلاغ', reported: 'تم الإبلاغ',
+        savedPublic: 'تمت إضافة كلماتك إلى الأرشيف بهدوء.',
+        savedPrivate: 'تم الحفظ بشكل خاص على هذا الجهاز.'
+      },
+      es: {
+        navHome: 'Inicio', navArchive: 'Archivo', navWrite: 'Dejar palabras', navStranger: 'Un extraño', navPrivate: 'Cartas privadas',
+        statement: 'Algunos sentimientos no tienen dirección.',
+        sub: 'Un lugar tranquilo para las palabras que nunca te atreviste a decir.',
+        explore: 'Explorar el Archivo', leave: 'Deja tus palabras',
+        writeTitle: 'Deja tus palabras', writeSub: 'Sin cuenta. Sin juicios. Solo honestidad.',
+        placeholder: 'Escribe lo que nunca dijiste...', submit: 'Enviar',
+        archiveTitle: 'El Archivo', archiveSub: 'Palabras reales de humanos reales.',
+        emptyTitle: 'Cada historia comienza con alguien.', emptySub: 'Aún no hay historias aquí. La tuya podría ser la primera.',
+        strangerTitle: 'Palabras de un extraño', strangerSub: 'Alguien, en algún lugar, también siente esto.',
+        btnRandom: 'Muéstrame palabras de un extraño',
+        privateTitle: 'Cartas privadas', privateSub: 'Guardadas de forma segura solo en este dispositivo.',
+        felt: 'Yo también lo sentí', report: 'Reportar', reported: 'Reportado',
+        savedPublic: 'Tus palabras han sido añadidas al Archivo.',
+        savedPrivate: 'Guardado en privado solo en este dispositivo.'
+      },
+      ja: {
+        navHome: 'ホーム', navArchive: 'アーカイブ', navWrite: '言葉を残す', navStranger: '見知らぬ人の言葉', navPrivate: '秘密の手紙',
+        statement: 'いくつかの感情には、住所がない。',
+        sub: '言う勇気がなかった言葉のための、静かな場所。',
+        explore: 'アーカイブを見る', leave: '言葉を残す',
+        writeTitle: '言葉を残す', writeSub: 'アカウント不要。ただ正直に。',
+        placeholder: '言えなかったことを書いてください...', submit: '送信',
+        archiveTitle: 'アーカイブ', archiveSub: '本物の人間の、本物の言葉。',
+        emptyTitle: 'すべての物語は誰かから始まります。', emptySub: 'まだ物語はありません。あなたが最初の一人になれます。',
+        strangerTitle: '見知らぬ人の言葉', strangerSub: '世界のどこかで、誰かも同じように感じています。',
+        btnRandom: '見知らぬ人の言葉を見る',
+        privateTitle: '秘密の手紙', privateSub: 'このデバイスのみに安全に保存されます。',
+        felt: '私もそう感じました', report: '報告', reported: '報告済み',
+        savedPublic: 'あなたの言葉がアーカイブに追加されました。',
+        savedPrivate: 'このデバイスのみに非公開で保存されました。'
+      }
+    };
+
+    let currentLang = localStorage.getItem('tha_lang') || 'bn';
+    let visibility = 'public';
+    let stories = [];
+    let feltIds = JSON.parse(localStorage.getItem('tha_felt_ids') || '[]');
+    let reportedIds = JSON.parse(localStorage.getItem('tha_reported_ids') || '[]');
+    let lastSubmitTime = 0;
+
+    // Language Initialization
+    if (localStorage.getItem('tha_lang_chosen')) {
+      document.getElementById('langOverlay').classList.add('hidden');
+    }
+    document.getElementById('langSelect').value = currentLang;
+    applyTranslations();
+
+    function selectInitialLang(lang) {
+      localStorage.setItem('tha_lang_chosen', 'true');
+      document.getElementById('langOverlay').classList.add('hidden');
+      changeLanguage(lang);
+    }
+
+    function changeLanguage(lang) {
+      currentLang = lang;
+      localStorage.setItem('tha_lang', lang);
+      document.getElementById('langSelect').value = lang;
+      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+      applyTranslations();
+      renderArchive();
+      renderPrivate();
+    }
+
+    function applyTranslations() {
+      const t = I18N[currentLang] || I18N.en;
+      document.getElementById('nav-home').textContent = t.navHome;
+      document.getElementById('nav-archive').textContent = t.navArchive;
+      document.getElementById('nav-write').textContent = t.navWrite;
+      document.getElementById('nav-stranger').textContent = t.navStranger;
+      document.getElementById('nav-private').textContent = t.navPrivate;
+      document.getElementById('hero-statement').textContent = t.statement;
+      document.getElementById('hero-sub').textContent = t.sub;
+      document.getElementById('btn-explore').textContent = t.explore;
+      document.getElementById('btn-leave').textContent = t.leave;
+      document.getElementById('write-title').textContent = t.writeTitle;
+      document.getElementById('write-sub').textContent = t.writeSub;
+      document.getElementById('storyInput').placeholder = t.placeholder;
+      document.getElementById('btn-submit').textContent = t.submit;
+      document.getElementById('archive-title').textContent = t.archiveTitle;
+      document.getElementById('archive-sub').textContent = t.archiveSub;
+      document.getElementById('stranger-title').textContent = t.strangerTitle;
+      document.getElementById('stranger-sub').textContent = t.strangerSub;
+      document.getElementById('btn-random').textContent = t.btnRandom;
+      document.getElementById('private-title').textContent = t.privateTitle;
+      document.getElementById('private-sub').textContent = t.privateSub;
+    }
+
+    function showSection(sec) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(sec).classList.add('active');
+      document.querySelector(`.nav-btn[data-sec="${sec}"]`).classList.add('active');
+      if (sec === 'archive') fetchStories();
+      if (sec === 'private') renderPrivate();
+    }
+
+    function setVisibility(v) {
+      visibility = v;
+      document.getElementById('vis-public').classList.toggle('active', v === 'public');
+      document.getElementById('vis-private').classList.toggle('active', v === 'private');
+    }
+
+    document.getElementById('storyInput').addEventListener('input', (e) => {
+      document.getElementById('charCount').textContent = e.target.value.length;
+    });
+
+    async function fetchStories() {
+      const container = document.getElementById('archiveContainer');
+      container.innerHTML = '<p style="text-align:center;color:var(--text-muted);padding:2rem;">Loading archive...</p>';
+      const { data, error } = await sb
+        .from('stories')
+        .select('*')
+        .eq('status', 'approved')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        container.innerHTML = `<div class="empty-state"><h3>Could not connect</h3><p>${error.message}</p></div>`;
+        return;
+      }
+      stories = data || [];
+      renderArchive();
+    }
+
+    async function submitStory() {
+      const text = document.getElementById('storyInput').value.trim();
+      const category = document.getElementById('categorySelect').value;
+      const statusEl = document.getElementById('submitStatus');
+      const t = I18N[currentLang] || I18N.en;
+
+      if (text.length < 5) {
+        statusEl.textContent = 'Please write at least 5 characters.';
+        statusEl.classList.add('show');
+        return;
+      }
+      if (Date.now() - lastSubmitTime < 10000) {
+        statusEl.textContent = 'Please wait a few seconds before submitting again.';
+        statusEl.classList.add('show');
+        return;
+      }
+
+      if (visibility === 'private') {
+        const priv = JSON.parse(localStorage.getItem('tha_private_letters') || '[]');
+        priv.unshift({ id: Date.now(), content: text, category, original_lang: currentLang, created_at: new Date().toISOString() });
+        localStorage.setItem('tha_private_letters', JSON.stringify(priv));
+        document.getElementById('storyInput').value = '';
+        document.getElementById('charCount').textContent = '0';
+        statusEl.textContent = t.savedPrivate;
+        statusEl.classList.add('show');
+        return;
+      }
+
+      // Public -> Supabase Live Insert
+      const btn = document.getElementById('btn-submit');
+      btn.disabled = true;
+      const { error } = await sb.from('stories').insert([{
+        content: text,
+        category: category,
+        original_lang: currentLang,
+        status: 'approved'
+      }]);
+      btn.disabled = false;
+
+      if (error) {
+        statusEl.textContent = 'Error: ' + error.message;
+        statusEl.classList.add('show');
+        return;
+      }
+
+      lastSubmitTime = Date.now();
+      document.getElementById('storyInput').value = '';
+      document.getElementById('charCount').textContent = '0';
+      statusEl.textContent = t.savedPublic;
+      statusEl.classList.add('show');
+      fetchStories();
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function renderArchive() {
+      const container = document.getElementById('archiveContainer');
+      const t = I18N[currentLang] || I18N.en;
+      const search = document.getElementById('searchInput').value.toLowerCase();
+      const cat = document.getElementById('filterCategory').value;
+
+      const filtered = stories.filter(s => {
+        const matchCat = cat === 'All' || s.category === cat;
+        const matchSearch = s.content.toLowerCase().includes(search);
+        return matchCat && matchSearch;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <h3>${t.emptyTitle}</h3>
+            <p>${t.emptySub}</p>
+            <button class="btn btn-primary" onclick="showSection('write')">${t.leave}</button>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = '<div class="stories-grid">' + filtered.map(s => {
+        const dateStr = new Date(s.created_at).toLocaleDateString();
+        const isFelt = feltIds.includes(s.id);
+        const isRep = reportedIds.includes(s.id);
+        return `
+          <article class="story-card">
+            <div>
+              <div class="story-meta">
+                <span>${escapeHtml(s.category)}</span>
+                <span>${LANG_NAMES[s.original_lang] || s.original_lang}</span>
+              </div>
+              <p class="story-text">${escapeHtml(s.content)}</p>
+            </div>
+            <div class="story-footer">
+              <span>${dateStr}</span>
+              <div style="display:flex;gap:0.4rem;">
+                <button class="action-btn ${isFelt ? 'felt' : ''}" onclick="markFelt('${s.id}', this)">
+                  ${t.felt} (${s.felt_count || 0})
+                </button>
+                <button class="action-btn" onclick="reportStory('${s.id}', this)" ${isRep ? 'disabled' : ''}>
+                  ${isRep ? t.reported : t.report}
+                </button>
+              </div>
+            </div>
+          </article>`;
+      }).join('') + '</div>';
+    }
+
+    async function markFelt(id, btn) {
+      if (feltIds.includes(id)) return;
+      feltIds.push(id);
+      localStorage.setItem('tha_felt_ids', JSON.stringify(feltIds));
+      await sb.rpc('increment_felt', { story_id: id });
+      const story = stories.find(s => s.id === id);
+      if (story) story.felt_count = (story.felt_count || 0) + 1;
+      renderArchive();
+    }
+
+    async function reportStory(id, btn) {
+      if (reportedIds.includes(id)) return;
+      reportedIds.push(id);
+      localStorage.setItem('tha_reported_ids', JSON.stringify(reportedIds));
+      await sb.rpc('report_story', { story_id: id });
+      renderArchive();
+    }
+
+    async function showRandomStory() {
+      const container = document.getElementById('strangerContainer');
+      const t = I18N[currentLang] || I18N.en;
+      if (stories.length === 0) await fetchStories();
+      if (stories.length === 0) {
+        container.innerHTML = `<div class="empty-state" style="margin-top:2rem;"><h3>${t.emptyTitle}</h3><p>${t.emptySub}</p></div>`;
+        return;
+      }
+      const s = stories[Math.floor(Math.random() * stories.length)];
+      container.innerHTML = `
+        <div class="stranger-card">
+          <div class="story-meta" style="justify-content:center;gap:1.5rem;">
+            <span>${escapeHtml(s.category)}</span>
+            <span>${LANG_NAMES[s.original_lang] || s.original_lang}</span>
+            <span>${new Date(s.created_at).toLocaleDateString()}</span>
+          </div>
+          <p>“${escapeHtml(s.content)}”</p>
+          <span style="color:var(--text-muted);font-size:0.85rem;font-style:italic;">${t.strangerSub}</span>
+        </div>`;
+    }
+
+    function renderPrivate() {
+      const container = document.getElementById('privateContainer');
+      const priv = JSON.parse(localStorage.getItem('tha_private_letters') || '[]');
+      if (priv.length === 0) {
+        container.innerHTML = `<div class="empty-state"><h3>No private letters yet.</h3><p>Letters saved as Private stay strictly on this device.</p></div>`;
+        return;
+      }
+      container.innerHTML = '<div class="stories-grid">' + priv.map(p => `
+        <article class="story-card">
+          <div class="story-meta">
+            <span>${escapeHtml(p.category)}</span>
+            <span>Private</span>
+          </div>
+          <p class="story-text">${escapeHtml(p.content)}</p>
+          <div class="story-footer">
+            <span>${new Date(p.created_at).toLocaleDateString()}</span>
+            <button class="action-btn" onclick="deletePrivate(${p.id})">Delete</button>
+          </div>
+        </article>`).join('') + '</div>';
+    }
+
+    function deletePrivate(id) {
+      let priv = JSON.parse(localStorage.getItem('tha_private_letters') || '[]');
+      priv = priv.filter(p => p.id !== id);
+      localStorage.setItem('tha_private_letters', JSON.stringify(priv));
+      renderPrivate();
+    }
+
+    // Initial load
+    fetchStories();
+  </script>
+</body>
+</html>
